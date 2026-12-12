@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EnfRevisa | Revisão Espaçada para Enfermagem</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Configuração Tailwind -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            300: '#5eead4',
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Estilos auxiliares para animações 3D dos flashcards e barra de rolagem -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Animação 3D para Flashcards */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Scrollbar discreta */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.7);
+        }
+
+        /* Animação suave de entrada */
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInSlide 0.28s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col md:flex-row">
+
+    <!-- ==================== SIDEBAR DESKTOP ==================== -->
+    <aside class="hidden md:flex md:flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 fixed h-full z-20">
+        <div class="p-6 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-emerald-600 flex items-center justify-center text-white shadow-md shadow-brand-500/25">
+                <i class="fa-solid fa-heart-pulse text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white leading-none">EnfRevisa</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Revisão Espaçada</p>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <button onclick="openTopicModal()" class="w-full py-3 px-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-semibold rounded-xl shadow-sm shadow-brand-600/20 flex items-center justify-center gap-2 transition-all">
+                <i class="fa-solid fa-plus"></i>
+                <span>Novo Tema</span>
+            </button>
+        </div>
+
+        <nav class="flex-1 px-3 space-y-1.5 mt-2">
+            <button onclick="switchTab('today')" id="nav-desktop-today" class="nav-btn-desktop w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm transition-all">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-calendar-check w-5 text-center"></i>
+                    Revisões de Hoje
+                </span>
+                <span id="badge-desktop-today" class="hidden px-2 py-0.5 text-xs font-bold rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">0</span>
+            </button>
+
+            <button onclick="switchTab('topics')" id="nav-desktop-topics" class="nav-btn-desktop w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm transition-all">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-layer-group w-5 text-center"></i>
+                    Temas & Flashcards
+                </span>
+            </button>
+
+            <button onclick="switchTab('calendar')" id="nav-desktop-calendar" class="nav-btn-desktop w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm transition-all">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-calendar-days w-5 text-center"></i>
+                    Calendário
+                </span>
+            </button>
+
+            <button onclick="switchTab('progress')" id="nav-desktop-progress" class="nav-btn-desktop w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm transition-all">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                    Progresso
+                </span>
+            </button>
+        </nav>
+
+        <!-- Rodapé da Sidebar -->
+        <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between px-2 py-1 text-xs text-slate-500 dark:text-slate-400">
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-cloud-check text-emerald-500"></i> Salvo localmente</span>
+                <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" title="Alternar tema claro/escuro">
+                    <i id="theme-icon-desktop" class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==================== HEADER MOBILE ==================== -->
+    <header class="md:hidden sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-emerald-600 flex items-center justify-center text-white shadow-sm">
+                <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base text-slate-900 dark:text-white leading-tight">EnfRevisa</h1>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Enfermagem • 1, 7, 15 e 30d</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <i id="theme-icon-mobile" class="fa-solid fa-moon text-sm"></i>
+            </button>
+            <button onclick="openTopicModal()" class="py-2 px-3.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>Novo</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="flex-1 md:ml-64 pb-24 md:pb-10">
+        <div class="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+
+            <!-- ========== ABA 1: REVISÕES DE HOJE ========== -->
+            <section id="tab-today" class="tab-content space-y-6 animate-fade-in">
+                <!-- Saudação e Data -->
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div>
+                        <p id="today-date-label" class="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400"></p>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">Suas Revisões de Hoje</h2>
+                    </div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Ciclo de retenção ativa: <strong class="text-slate-700 dark:text-slate-200">1 • 7 • 15 • 30 dias</strong></p>
+                </div>
+
+                <!-- Cards de Resumo Rápido -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Para Hoje</span>
+                            <div class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                                <i class="fa-solid fa-bullseye text-sm"></i>
+                            </div>
+                        </div>
+                        <p id="stat-today-pending" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">revisões pendentes</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Atrasadas</span>
+                            <div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                                <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+                            </div>
+                        </div>
+                        <p id="stat-overdue" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">precisam de atenção</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Concluídas</span>
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <i class="fa-solid fa-check-double text-sm"></i>
+                            </div>
+                        </div>
+                        <p id="stat-completed-total" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">no total acumulado</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Flashcards</span>
+                            <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                <i class="fa-solid fa-clone text-sm"></i>
+                            </div>
+                        </div>
+                        <p id="stat-flashcards-total" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">cartões criados</p>
+                    </div>
+                </div>
+
+                <!-- Lista de Revisões Atrasadas -->
+                <div id="overdue-section" class="hidden space-y-3">
+                    <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <h3 class="font-bold text-base">Revisões Atrasadas</h3>
+                    </div>
+                    <div id="overdue-list" class="space-y-3"></div>
+                </div>
+
+                <!-- Lista em Destaque: Revisões de Hoje -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-brand-500 animate-pulse"></span>
+                            Programadas para Hoje
+                        </h3>
+                        <span id="today-progress-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+                    </div>
+                    <div id="today-list" class="space-y-3"></div>
+                </div>
+
+                <!-- Próximas Revisões (Preview rápido) -->
+                <div class="pt-2">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-base text-slate-700 dark:text-slate-300">Próximos dias</h3>
+                        <button onclick="switchTab('calendar')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">
+                            Ver calendário completo <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                    <div id="upcoming-preview-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </section>
+
+            <!-- ========== ABA 2: TEMAS & FLASHCARDS ========== -->
+            <section id="tab-topics" class="tab-content hidden space-y-6 animate-fade-in">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Temas & Flashcards</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Gerencie os conteúdos estudados e treine com memorização ativa.</p>
+                    </div>
+                    <button onclick="openTopicModal()" class="py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Cadastrar Tema</span>
+                    </button>
+                </div>
+
+                <!-- Filtros -->
+                <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="filter-search" oninput="renderTopics()" placeholder="Buscar por assunto ou disciplina..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <select id="filter-discipline" onchange="renderTopics()" class="sm:w-56 px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="all">Todas as Disciplinas</option>
+                    </select>
+                </div>
+
+                <!-- Grid de Temas -->
+                <div id="topics-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- ========== ABA 3: CALENDÁRIO ========== -->
+            <section id="tab-calendar" class="tab-content hidden space-y-6 animate-fade-in">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Calendário de Revisões</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Toque em qualquer dia para visualizar ou concluir as revisões agendadas.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Grade do Calendário -->
+                    <div class="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-5">
+                            <h3 id="calendar-month-title" class="text-lg font-bold text-slate-900 dark:text-white capitalize"></h3>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="changeCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                                </button>
+                                <button onclick="goToCalendarToday()" class="px-3 h-9 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs font-bold hover:bg-brand-100 transition-colors">
+                                    Hoje
+                                </button>
+                                <button onclick="changeCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Dias da semana -->
+                        <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-400 mb-2">
+                            <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+                        </div>
+
+                        <!-- Células dos dias -->
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+
+                        <!-- Legenda -->
+                        <div class="flex flex-wrap items-center gap-4 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span> Pendente</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Atrasada</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Concluída</span>
+                        </div>
+                    </div>
+
+                    <!-- Detalhes do Dia Selecionado -->
+                    <div class="lg:col-span-5 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+                        <div class="pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Agenda do dia</span>
+                            <h3 id="calendar-selected-date-title" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5 capitalize"></h3>
+                        </div>
+                        <div id="calendar-day-details" class="space-y-3 flex-1 overflow-y-auto max-h-[420px] pr-1"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== ABA 4: PROGRESSO POR DISCIPLINA ========== -->
+            <section id="tab-progress" class="tab-content hidden space-y-6 animate-fade-in">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Progresso por Disciplina</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Acompanhe sua constância e domínio em cada matéria da faculdade.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="exportData()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-download"></i> Backup
+                        </button>
+                        <button onclick="confirmResetDemo()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-rotate-left"></i> Resetar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card de Progresso Geral -->
+                <div class="bg-gradient-to-br from-brand-600 to-emerald-700 text-white p-6 rounded-2xl shadow-lg shadow-brand-600/15">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <p class="text-brand-100 text-xs font-semibold uppercase tracking-wider">Desempenho Geral</p>
+                            <h3 class="text-3xl font-extrabold mt-1"><span id="overall-percent">0</span>% concluído</h3>
+                            <p id="overall-subtitle" class="text-sm text-brand-100 mt-1">0 de 0 revisões finalizadas</p>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2 sm:gap-3 text-center">
+                            <div class="bg-white/15 backdrop-blur-sm rounded-xl px-3 py-2">
+                                <p class="text-[11px] text-brand-100">1 dia</p>
+                                <p id="cycle-stat-1" class="font-bold text-sm mt-0.5">0%</p>
+                            </div>
+                            <div class="bg-white/15 backdrop-blur-sm rounded-xl px-3 py-2">
+                                <p class="text-[11px] text-brand-100">7 dias</p>
+                                <p id="cycle-stat-7" class="font-bold text-sm mt-0.5">0%</p>
+                            </div>
+                            <div class="bg-white/15 backdrop-blur-sm rounded-xl px-3 py-2">
+                                <p class="text-[11px] text-brand-100">15 dias</p>
+                                <p id="cycle-stat-15" class="font-bold text-sm mt-0.5">0%</p>
+                            </div>
+                            <div class="bg-white/15 backdrop-blur-sm rounded-xl px-3 py-2">
+                                <p class="text-[11px] text-brand-100">30 dias</p>
+                                <p id="cycle-stat-30" class="font-bold text-sm mt-0.5">0%</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full bg-black/20 h-2.5 rounded-full overflow-hidden mt-5">
+                        <div id="overall-progress-bar" class="bg-white h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Lista de Disciplinas -->
+                <div id="discipline-progress-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ==================== NAVEGAÇÃO INFERIOR MOBILE ==================== -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-20 px-2 py-1.5 flex justify-around items-center">
+        <button onclick="switchTab('today')" id="nav-mobile-today" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-xs font-medium relative">
+            <i class="fa-solid fa-calendar-check text-lg mb-0.5"></i>
+            <span>Hoje</span>
+            <span id="badge-mobile-today" class="hidden absolute top-0.5 right-1.5 w-4 h-4 text-[10px] font-bold rounded-full bg-brand-600 text-white flex items-center justify-center">0</span>
+        </button>
+
+        <button onclick="switchTab('topics')" id="nav-mobile-topics" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-xs font-medium">
+            <i class="fa-solid fa-layer-group text-lg mb-0.5"></i>
+            <span>Temas</span>
+        </button>
+
+        <button onclick="switchTab('calendar')" id="nav-mobile-calendar" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-xs font-medium">
+            <i class="fa-solid fa-calendar-days text-lg mb-0.5"></i>
+            <span>Calendário</span>
+        </button>
+
+        <button onclick="switchTab('progress')" id="nav-mobile-progress" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-xs font-medium">
+            <i class="fa-solid fa-chart-pie text-lg mb-0.5"></i>
+            <span>Progresso</span>
+        </button>
+    </nav>
+
+    <!-- ==================== MODAL: CADASTRAR TEMA ==================== -->
+    <div id="modal-topic" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-book-medical text-brand-600"></i>
+                    Novo Tema Estudado
+                </h3>
+                <button onclick="closeTopicModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-400">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="topic-form" onsubmit="saveTopic(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">Disciplina</label>
+                    <input type="text" id="input-discipline" list="nursing-disciplines" required placeholder="Ex: Farmacologia, Semiologia..." class="w-full px-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <datalist id="nursing-disciplines">
+                        <option value="Anatomia Humana">
+                        <option value="Fisiologia Humana">
+                        <option value="Farmacologia Aplicada">
+                        <option value="Semiologia e Semiotécnica">
+                        <option value="Saúde do Adulto e Idoso">
+                        <option value="Saúde da Mulher e Obstetrícia">
+                        <option value="Saúde da Criança e Adolescente">
+                        <option value="Urgência e Emergência">
+                        <option value="Saúde Coletiva e SUS">
+                        <option value="Microbiologia e Parasitologia">
+                        <option value="Patologia Geral">
+                        <option value="Enfermagem em UTI">
+                        <option value="Saúde Mental">
+                    </datalist>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">Assunto / Tema</label>
+                    <input type="text" id="input-subject" required placeholder="Ex: Cálculo de Gotejamento e Diluição de Fármacos" class="w-full px-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">Data em que estudou</label>
+                    <input type="date" id="input-date" required onchange="updateSchedulePreview()" class="w-full px-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <!-- Preview automático das 4 revisões -->
+                <div class="bg-brand-50/70 dark:bg-brand-900/20 border border-brand-200/70 dark:border-brand-800/50 rounded-xl p-3.5">
+                    <p class="text-xs font-semibold text-brand-800 dark:text-brand-300 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-plus"></i> Revisões agendadas automaticamente:
+                    </p>
+                    <div id="schedule-preview" class="grid grid-cols-4 gap-2 text-center"></div>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeTopicModal()" class="px-4 py-2.5 text-sm font-semibold rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-all">
+                        Salvar e Agendar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: GERENCIAR & ESTUDAR FLASHCARDS ==================== -->
+    <div id="modal-flashcards" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-3 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh] animate-fade-in">
+            <!-- Header do Modal -->
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <span id="fc-modal-discipline" class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400"></span>
+                    <h3 id="fc-modal-title" class="font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate"></h3>
+                </div>
+                <button onclick="closeFlashcardModal()" class="w-9 h-9 shrink-0 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-400">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Abas internas: Estudar vs Gerenciar -->
+            <div class="px-5 pt-3 flex gap-2 border-b border-slate-100 dark:border-slate-800">
+                <button onclick="switchFlashcardMode('study')" id="fc-tab-study" class="pb-2.5 px-3 text-sm font-semibold border-b-2 transition-colors">
+                    <i class="fa-solid fa-play mr-1.5 text-xs"></i> Praticar
+                </button>
+                <button onclick="switchFlashcardMode('manage')" id="fc-tab-manage" class="pb-2.5 px-3 text-sm font-semibold border-b-2 transition-colors">
+                    <i class="fa-solid fa-pen-to-square mr-1.5 text-xs"></i> Gerenciar (<span id="fc-count-badge">0</span>)
+                </button>
+            </div>
+
+            <!-- Modo Praticar -->
+            <div id="fc-view-study" class="p-5 sm:p-6 flex-1 overflow-y-auto flex flex-col items-center justify-center">
+                <div id="fc-empty-study" class="hidden text-center py-10">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                        <i class="fa-regular fa-clone"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 dark:text-slate-200">Nenhum flashcard neste tema</h4>
+                    <p class="text-sm text-slate-500 mt-1 mb-4">Crie perguntas e respostas rápidas para fixar o conteúdo.</p>
+                    <button onclick="switchFlashcardMode('manage')" class="px-4 py-2.5 bg-brand-600 text-white text-sm font-semibold rounded-xl hover:bg-brand-700">
+                        <i class="fa-solid fa-plus mr-1.5"></i> Criar Primeiro Flashcard
+                    </button>
+                </div>
+
+                <div id="fc-study-area" class="w-full max-w-lg space-y-5">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <span id="fc-progress-text">Card 1 de 1</span>
+                        <span class="text-brand-600 dark:text-brand-400"><i class="fa-solid fa-hand-pointer mr-1"></i> Toque no card para virar</span>
+                    </div>
+
+                    <!-- Card 3D -->
+                    <div onclick="flipCard()" class="perspective-1000 w-full h-64 sm:h-72 cursor-pointer select-none">
+                        <div id="fc-card-inner" class="relative w-full h-full transform-style-3d">
+                            <!-- Frente (Pergunta) -->
+                            <div class="absolute inset-0 backface-hidden bg-gradient-to-br from-slate-50 to-white dark:from-slate-800 dark:to-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-6 flex flex-col justify-between shadow-md">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Pergunta</span>
+                                <p id="fc-front-text" class="text-center text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100 overflow-y-auto my-auto py-2"></p>
+                                <span class="text-center text-xs text-slate-400">Toque para revelar a resposta</span>
+                            </div>
+                            <!-- Verso (Resposta) -->
+                            <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-brand-50 to-emerald-50 dark:from-brand-950 dark:to-slate-900 border-2 border-brand-400 dark:border-brand-700 rounded-2xl p-6 flex flex-col justify-between shadow-md">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Resposta</span>
+                                <p id="fc-back-text" class="text-center text-base sm:text-lg font-medium text-slate-800 dark:text-slate-100 overflow-y-auto my-auto py-2"></p>
+                                <span class="text-center text-xs text-brand-600 dark:text-brand-400">Toque para voltar à pergunta</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Controles de Navegação -->
+                    <div class="flex items-center justify-between gap-3 pt-1">
+                        <button onclick="prevCard()" class="flex-1 py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+                            <i class="fa-solid fa-arrow-left"></i> Anterior
+                        </button>
+                        <button onclick="shuffleCards()" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Embaralhar">
+                            <i class="fa-solid fa-shuffle"></i>
+                        </button>
+                        <button onclick="nextCard()" class="flex-1 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+                            Próximo <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modo Gerenciar -->
+            <div id="fc-view-manage" class="hidden p-5 sm:p-6 flex-1 overflow-y-auto space-y-5">
+                <form onsubmit="addFlashcard(event)" class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Adicionar Novo Flashcard</h4>
+                    <div>
+                        <textarea id="fc-input-front" rows="2" required placeholder="Frente (Pergunta ou conceito clínico)..." class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
+                    </div>
+                    <div>
+                        <textarea id="fc-input-back" rows="2" required placeholder="Verso (Resposta, valores de referência, conduta)..." class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Adicionar Card
+                        </button>
+                    </div>
+                </form>
+
+                <div class="space-y-2.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cards Cadastrados</h4>
+                    <div id="fc-manage-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONFIRMAÇÃO CUSTOMIZADA ==================== -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 animate-fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl mb-4">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">Confirmar ação</h3>
+            <p id="confirm-message" class="text-sm text-slate-500 dark:text-slate-400 mt-1.5"></p>
+            <div class="flex justify-end gap-2.5 mt-6">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-semibold rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
+                <button id="confirm-action-btn" class="px-4 py-2 text-sm font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+    <script>
+        // ==========================================
+        // 1. CONSTANTES E ESTADO GLOBAL
+        // ==========================================
+        const STORAGE_KEY = 'enfrevisa_nursing_data_v1';
+        const THEME_KEY = 'enfrevisa_theme';
+        const REVIEW_INTERVALS = [1, 7, 15, 30];
+
+        let state = {
+            topics: []
+        };
+
+        let currentTab = 'today';
+        let calendarViewDate = new Date();
+        let selectedCalendarDateISO = getTodayISO();
+
+        // Estado do modal de Flashcards
+        let activeFlashcardTopicId = null;
+        let activeFlashcardMode = 'study';
+        let activeCardIndex = 0;
+        let activeCardsOrder = [];
+        let isCardFlipped = false;
+
+        // Callback de confirmação customizada
+        let pendingConfirmCallback = null;
+
+        // ==========================================
+        // 2. UTILITÁRIOS DE DATA (SEM BUGS DE FUSO)
+        // ==========================================
+        function getTodayISO() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function parseLocalDate(isoStr) {
+            const [y, m, d] = isoStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function addDaysISO(isoStr, days) {
+            const date = parseLocalDate(isoStr);
+            date.setDate(date.getDate() + days);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateBR(isoStr) {
+            const [y, m, d] = isoStr.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function formatDateShortBR(isoStr) {
+            const [y, m, d] = isoStr.split('-');
+            return `${d}/${m}`;
+        }
+
+        function formatDateLongBR(isoStr) {
+            const date = parseLocalDate(isoStr);
+            return date.toLocaleDateString('pt-BR', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        function generateId() {
+            return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 8);
+        }
+
+        // ==========================================
+        // 3. PERSISTÊNCIA E DADOS INICIAIS DE EXEMPLO
+        // ==========================================
+        function createSampleData() {
+            const today = getTodayISO();
+            const yesterday = addDaysISO(today, -1);
+            const sevenDaysAgo = addDaysISO(today, -7);
+            const threeDaysAgo = addDaysISO(today, -3);
+
+            return {
+                topics: [
+                    {
+                        id: generateId(),
+                        discipline: 'Semiologia e Semiotécnica',
+                        subject: 'Sinais Vitais e Escala de Coma de Glasgow',
+                        studyDate: yesterday,
+                        reviews: REVIEW_INTERVALS.map(interval => ({
+                            id: generateId(),
+                            interval,
+                            dueDate: addDaysISO(yesterday, interval),
+                            completed: false,
+                            completedAt: null
+                        })),
+                        flashcards: [
+                            {
+                                id: generateId(),
+                                front: 'Quais são os 3 parâmetros avaliados na Escala de Coma de Glasgow (ECG) e suas pontuações máximas?',
+                                back: 'Abertura Ocular (1 a 4), Resposta Verbal (1 a 5) e Resposta Motora (1 a 6). Pontuação total varia de 3 a 15 (com atualização da reatividade pupilar subtraindo 0, 1 ou 2).'
+                            },
+                            {
+                                id: generateId(),
+                                front: 'Qual a faixa de normalidade da Frequência Respiratória (eupneia) no adulto?',
+                                back: 'Entre 12 e 20 incursões respiratórias por minuto (irpm). Abaixo de 12 é bradipneia; acima de 20 é taquipneia.'
+                            },
+                            {
+                                id: generateId(),
+                                front: 'O que caracteriza a febre (pirexia) vs. hipotermia na temperatura axilar?',
+                                back: 'Normotermia axilar: 35,5°C a 37,2°C. Hipotermia: < 35,5°C. Estado febril/febre: > 37,8°C (subfebril entre 37,3°C e 37,7°C).'
+                            }
+                        ]
+                    },
+                    {
+                        id: generateId(),
+                        discipline: 'Farmacologia Aplicada',
+                        subject: 'Cálculo de Gotejamento e Administração Segura',
+                        studyDate: sevenDaysAgo,
+                        reviews: REVIEW_INTERVALS.map(interval => ({
+                            id: generateId(),
+                            interval,
+                            dueDate: addDaysISO(sevenDaysAgo, interval),
+                            completed: interval === 1,
+                            completedAt: interval === 1 ? addDaysISO(sevenDaysAgo, 1) : null
+                        })),
+                        flashcards: [
+                            {
+                                id: generateId(),
+                                front: 'Qual é a fórmula de gotejamento em macrogotas por minuto (horas)?',
+                                back: 'Gotas/min = Volume (mL) ÷ (Tempo em horas × 3).'
+                            },
+                            {
+                                id: generateId(),
+                                front: 'Qual é a relação entre 1 mL, macrogotas e microgotas?',
+                                back: '1 mL = 20 macrogotas = 60 microgotas. (1 macrogota equivale a 3 microgotas).'
+                            }
+                        ]
+                    },
+                    {
+                        id: generateId(),
+                        discipline: 'Urgência e Emergência',
+                        subject: 'Suporte Básico de Vida (SBV) e RCP no Adulto',
+                        studyDate: threeDaysAgo,
+                        reviews: REVIEW_INTERVALS.map(interval => ({
+                            id: generateId(),
+                            interval,
+                            dueDate: addDaysISO(threeDaysAgo, interval),
+                            completed: false,
+                            completedAt: null
+                        })),
+                        flashcards: [
+                            {
+                                id: generateId(),
+                                front: 'Qual a frequência e profundidade corretas das compressões torácicas no adulto (AHA)?',
+                                back: 'Frequência de 100 a 120 compressões/minuto e profundidade de 5 a 6 cm, permitindo o retorno total do tórax.'
+                            },
+                            {
+                                id: generateId(),
+                                front: 'Qual a relação compressão-ventilação na RCP de adulto sem via aérea avançada?',
+                                back: '30 compressões para 2 ventilações (30:2), com 1 ou 2 socorristas.'
+                            }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.topics)) {
+                        state = parsed;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('Erro ao ler localStorage:', err);
+            }
+            state = createSampleData();
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.error('Erro ao salvar no localStorage:', err);
+                showToast('Não foi possível salvar no navegador.', 'error');
+            }
+        }
+
+        // ==========================================
+        // 4. TEMA CLARO / ESCURO
+        // ==========================================
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            }
+            updateThemeIcons();
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            updateThemeIcons();
+        }
+
+        function updateThemeIcons() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const iconClass = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+            const desktopIcon = document.getElementById('theme-icon-desktop');
+            const mobileIcon = document.getElementById('theme-icon-mobile');
+            if (desktopIcon) desktopIcon.className = iconClass;
+            if (mobileIcon) mobileIcon.className = iconClass + ' text-sm';
+        }
+
+        // ==========================================
+        // 5. NAVEGAÇÃO ENTRE ABAS
+        // ==========================================
+        function switchTab(tabName) {
+            currentTab = tabName;
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const activeSection = document.getElementById(`tab-${tabName}`);
+            if (activeSection) activeSection.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                btn.classList.remove('bg-brand-50', 'text-brand-700', 'dark:bg-brand-900/30', 'dark:text-brand-300', 'font-semibold');
+                btn.classList.add('text-slate-600', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+            });
+            const activeDesk = document.getElementById(`nav-desktop-${tabName}`);
+            if (activeDesk) {
+                activeDesk.classList.remove('text-slate-600', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+                activeDesk.classList.add('bg-brand-50', 'text-brand-700', 'dark:bg-brand-900/30', 'dark:text-brand-300', 'font-semibold');
+            }
+
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                btn.classList.remove('text-brand-600', 'dark:text-brand-400');
+                btn.classList.add('text-slate-500', 'dark:text-slate-400');
+            });
+            const activeMob = document.getElementById(`nav-mobile-${tabName}`);
+            if (activeMob) {
+                activeMob.classList.remove('text-slate-500', 'dark:text-slate-400');
+                activeMob.classList.add('text-brand-600', 'dark:text-brand-400');
+            }
+
+            renderAll();
+        }
+
+        // ==========================================
+        // 6. CÁLCULOS E RENDERIZAÇÃO PRINCIPAL
+        // ==========================================
+        function getAllReviewsFlat() {
+            const list = [];
+            state.topics.forEach(topic => {
+                topic.reviews.forEach(rev => {
+                    list.push({
+                        topicId: topic.id,
+                        discipline: topic.discipline,
+                        subject: topic.subject,
+                        flashcardsCount: topic.flashcards.length,
+                        reviewId: rev.id,
+                        interval: rev.interval,
+                        dueDate: rev.dueDate,
+                        completed: rev.completed,
+                        completedAt: rev.completedAt
+                    });
+                });
+            });
+            return list;
+        }
+
+        function renderAll() {
+            updateBadgesAndStats();
+            renderTodayTab();
+            renderDisciplineFilterOptions();
+            renderTopics();
+            renderCalendar();
+            renderProgressTab();
+        }
+
+        function updateBadgesAndStats() {
+            const today = getTodayISO();
+            const allReviews = getAllReviewsFlat();
+
+            const todayPending = allReviews.filter(r => r.dueDate === today && !r.completed).length;
+            const overdueCount = allReviews.filter(r => r.dueDate < today && !r.completed).length;
+            const totalCompleted = allReviews.filter(r => r.completed).length;
+            const totalFlashcards = state.topics.reduce((sum, t) => sum + t.flashcards.length, 0);
+
+            document.getElementById('stat-today-pending').textContent = todayPending;
+            document.getElementById('stat-overdue').textContent = overdueCount;
+            document.getElementById('stat-completed-total').textContent = totalCompleted;
+            document.getElementById('stat-flashcards-total').textContent = totalFlashcards;
+
+            const actionNeeded = todayPending + overdueCount;
+            const badgeDesk = document.getElementById('badge-desktop-today');
+            const badgeMob = document.getElementById('badge-mobile-today');
+
+            if (actionNeeded > 0) {
+                badgeDesk.textContent = actionNeeded;
+                badgeDesk.classList.remove('hidden');
+                badgeMob.textContent = actionNeeded;
+                badgeMob.classList.remove('hidden');
+            } else {
+                badgeDesk.classList.add('hidden');
+                badgeMob.classList.add('hidden');
+            }
+        }
+
+        function renderTodayTab() {
+            const today = getTodayISO();
+            document.getElementById('today-date-label').textContent = formatDateLongBR(today);
+
+            const allReviews = getAllReviewsFlat();
+            const overdueReviews = allReviews
+                .filter(r => r.dueDate < today && !r.completed)
+                .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+            const todayReviews = allReviews
+                .filter(r => r.dueDate === today)
+                .sort((a, b) => Number(a.completed) - Number(b.completed));
+
+            const upcomingReviews = allReviews
+                .filter(r => r.dueDate > today && !r.completed)
+                .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+                .slice(0, 4);
+
+            const overdueSection = document.getElementById('overdue-section');
+            const overdueList = document.getElementById('overdue-list');
+            if (overdueReviews.length > 0) {
+                overdueSection.classList.remove('hidden');
+                overdueList.innerHTML = overdueReviews.map(r => createReviewCardHTML(r, 'overdue')).join('');
+            } else {
+                overdueSection.classList.add('hidden');
+                overdueList.innerHTML = '';
+            }
+
+            const todayList = document.getElementById('today-list');
+            const todayDoneCount = todayReviews.filter(r => r.completed).length;
+            const pill = document.getElementById('today-progress-pill');
+
+            if (todayReviews.length > 0) {
+                pill.textContent = `${todayDoneCount} de ${todayReviews.length} concluídas`;
+                todayList.innerHTML = todayReviews.map(r => createReviewCardHTML(r, 'today')).join('');
+            } else {
+                pill.textContent = 'Dia livre';
+                todayList.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center">
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-500 flex items-center justify-center text-2xl mx-auto mb-3">
+                            <i class="fa-solid fa-mug-hot"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800 dark:text-slate-100">Nenhuma revisão pendente para hoje!</h4>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-4">Aproveite para cadastrar um novo tema estudado ou revisar seus flashcards.</p>
+                        <button onclick="openTopicModal()" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition-colors">
+                            <i class="fa-solid fa-plus mr-1.5"></i> Cadastrar Novo Tema
+                        </button>
+                    </div>
+                `;
+            }
+
+            const upcomingContainer = document.getElementById('upcoming-preview-list');
+            if (upcomingReviews.length === 0) {
+                upcomingContainer.innerHTML = `<p class="text-sm text-slate-400 col-span-2">Nenhuma revisão futura agendada ainda.</p>`;
+            } else {
+                upcomingContainer.innerHTML = upcomingReviews.map(r => `
+                    <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${formatDateShortBR(r.dueDate)}</span>
+                                <span class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 truncate">${escapeHTML(r.discipline)}</span>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate mt-1">${escapeHTML(r.subject)}</p>
+                        </div>
+                        <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300">${r.interval}d</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function createReviewCardHTML(r, mode) {
+            const isOverdue = mode === 'overdue';
+            const borderClass = r.completed
+                ? 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/40 dark:bg-emerald-950/20'
+                : isOverdue
+                    ? 'border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900'
+                    : 'border-brand-200 dark:border-brand-800/60 bg-white dark:bg-slate-900 shadow-sm';
+
+            const cycleBadge = {
+                1: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
+                7: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+                15: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+                30: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+            }[r.interval];
+
+            return `
+                <div class="p-4 sm:p-5 rounded-2xl border ${borderClass} flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${cycleBadge}">Revisão ${r.interval} dias</span>
+                            <span class="text-xs font-semibold text-brand-700 dark:text-brand-400">${escapeHTML(r.discipline)}</span>
+                            ${isOverdue ? `<span class="text-xs font-semibold text-rose-600 dark:text-rose-400"><i class="fa-regular fa-clock mr-1"></i>Prevista: ${formatDateShortBR(r.dueDate)}</span>` : ''}
+                        </div>
+                        <h4 class="font-bold text-base sm:text-lg ${r.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white'}">${escapeHTML(r.subject)}</h4>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="openFlashcardModal('${r.topicId}', 'study')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Estudar Flashcards">
+                            <i class="fa-solid fa-clone text-indigo-500"></i>
+                            <span>Flashcards (${r.flashcardsCount})</span>
+                        </button>
+
+                        <button onclick="toggleReviewCompletion('${r.topicId}', '${r.reviewId}')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95 ${
+                            r.completed
+                                ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200'
+                                : 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm shadow-brand-600/20'
+                        }">
+                            <i class="fa-solid ${r.completed ? 'fa-rotate-left' : 'fa-check'}"></i>
+                            <span>${r.completed ? 'Concluída' : 'Concluir'}</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDisciplineFilterOptions() {
+            const select = document.getElementById('filter-discipline');
+            const currentVal = select.value;
+            const disciplines = [...new Set(state.topics.map(t => t.discipline))].sort();
+
+            select.innerHTML = `<option value="all">Todas as Disciplinas (${disciplines.length})</option>` +
+                disciplines.map(d => `<option value="${escapeHTML(d)}">${escapeHTML(d)}</option>`).join('');
+
+            if (disciplines.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function renderTopics() {
+            const search = (document.getElementById('filter-search').value || '').toLowerCase().trim();
+            const discFilter = document.getElementById('filter-discipline').value;
+            const today = getTodayISO();
+
+            const filtered = state.topics.filter(t => {
+                const matchDisc = discFilter === 'all' || t.discipline === discFilter;
+                const matchText = !search ||
+                    t.subject.toLowerCase().includes(search) ||
+                    t.discipline.toLowerCase().includes(search);
+                return matchDisc && matchText;
+            });
+
+            const container = document.getElementById('topics-list');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center">
+                        <i class="fa-solid fa-folder-open text-3xl text-slate-300 dark:text-slate-600 mb-3"></i>
+                        <h4 class="font-bold text-slate-700 dark:text-slate-200">Nenhum tema encontrado</h4>
+                        <p class="text-sm text-slate-500 mt-1">Cadastre um tema estudado ou ajuste os filtros de busca.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(topic => {
+                const doneCount = topic.reviews.filter(r => r.completed).length;
+
+                const pillsHTML = topic.reviews.map(rev => {
+                    let pillStyle = 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700';
+                    let icon = '';
+                    if (rev.completed) {
+                        pillStyle = 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+                        icon = '<i class="fa-solid fa-check text-[10px]"></i> ';
+                    } else if (rev.dueDate < today) {
+                        pillStyle = 'bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+                    } else if (rev.dueDate === today) {
+                        pillStyle = 'bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 border-brand-300 dark:border-brand-700 ring-1 ring-brand-400/50';
+                    }
+
+                    return `
+                        <button onclick="toggleReviewCompletion('${topic.id}', '${rev.id}')" title="Clique para marcar/desmarcar revisão de ${rev.interval} dias (${formatDateBR(rev.dueDate)})" class="flex flex-col items-center py-1.5 px-2 rounded-xl border text-center transition-all hover:opacity-80 ${pillStyle}">
+                            <span class="text-xs font-bold">${icon}${rev.interval}d</span>
+                            <span class="text-[10px] opacity-80">${formatDateShortBR(rev.dueDate)}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300">${escapeHTML(topic.discipline)}</span>
+                                <button onclick="confirmDeleteTopic('${topic.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors" title="Excluir tema">
+                                    <i class="fa-regular fa-trash-can text-sm"></i>
+                                </button>
+                            </div>
+                            <h3 class="font-bold text-base text-slate-900 dark:text-white mt-2.5 leading-snug">${escapeHTML(topic.subject)}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                <i class="fa-regular fa-calendar mr-1"></i> Estudado em ${formatDateBR(topic.studyDate)} • ${doneCount}/4 revisões
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-2">
+                            ${pillsHTML}
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <button onclick="openFlashcardModal('${topic.id}', 'study')" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-play"></i> Praticar (${topic.flashcards.length})
+                            </button>
+                            <button onclick="openFlashcardModal('${topic.id}', 'manage')" class="py-2.5 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-plus"></i> Cards
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCalendar() {
+            const year = calendarViewDate.getFullYear();
+            const month = calendarViewDate.getMonth();
+            const todayISO = getTodayISO();
+
+            const monthTitle = calendarViewDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            document.getElementById('calendar-month-title').textContent = monthTitle;
+
+            const firstDayOfMonth = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const reviewsByDate = {};
+            getAllReviewsFlat().forEach(r => {
+                if (!reviewsByDate[r.dueDate]) reviewsByDate[r.dueDate] = [];
+                reviewsByDate[r.dueDate].push(r);
+            });
+
+            let gridHTML = '';
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                gridHTML += `<div class="h-12 sm:h-14"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayReviews = reviewsByDate[iso] || [];
+                const isToday = iso === todayISO;
+                const isSelected = iso === selectedCalendarDateISO;
+
+                let dotsHTML = '';
+                if (dayReviews.length > 0) {
+                    const hasOverdue = dayReviews.some(r => !r.completed && iso < todayISO);
+                    const hasPending = dayReviews.some(r => !r.completed && iso >= todayISO);
+                    const hasDone = dayReviews.some(r => r.completed);
+
+                    dotsHTML = `<div class="flex items-center justify-center gap-1 mt-1">
+                        ${hasOverdue ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>' : ''}
+                        ${hasPending ? '<span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>' : ''}
+                        ${hasDone ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>' : ''}
+                    </div>`;
+                }
+
+                const baseClasses = isSelected
+                    ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25 ring-2 ring-brand-500/40'
+                    : isToday
+                        ? 'bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 border border-brand-300 dark:border-brand-700 font-bold'
+                        : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200';
+
+                gridHTML += `
+                    <button onclick="selectCalendarDate('${iso}')" class="h-12 sm:h-14 rounded-xl flex flex-col items-center justify-center transition-all ${baseClasses}">
+                        <span class="text-xs sm:text-sm font-semibold leading-none">${day}</span>
+                        ${dotsHTML}
+                    </button>
+                `;
+            }
+
+            document.getElementById('calendar-grid').innerHTML = gridHTML;
+            renderCalendarSelectedDay(reviewsByDate[selectedCalendarDateISO] || []);
+        }
+
+        function renderCalendarSelectedDay(dayReviews) {
+            document.getElementById('calendar-selected-date-title').textContent = formatDateLongBR(selectedCalendarDateISO);
+            const container = document.getElementById('calendar-day-details');
+
+            if (dayReviews.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10">
+                        <i class="fa-regular fa-calendar text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Nenhuma revisão agendada para esta data.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = dayReviews.map(r => `
+                <div class="p-3.5 rounded-xl border ${r.completed ? 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/50'} flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300">${r.interval}d</span>
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">${escapeHTML(r.discipline)}</span>
+                        </div>
+                        <p class="text-sm font-bold mt-1 ${r.completed ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHTML(r.subject)}</p>
+                    </div>
+                    <button onclick="toggleReviewCompletion('${r.topicId}', '${r.reviewId}')" class="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                        r.completed
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-400 hover:border-brand-500 hover:text-brand-600'
+                    }" title="${r.completed ? 'Desmarcar' : 'Concluir revisão'}">
+                        <i class="fa-solid fa-check text-sm"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function changeCalendarMonth(delta) {
+            calendarViewDate.setMonth(calendarViewDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function goToCalendarToday() {
+            calendarViewDate = new Date();
+            selectedCalendarDateISO = getTodayISO();
+            renderCalendar();
+        }
+
+        function selectCalendarDate(iso) {
+            selectedCalendarDateISO = iso;
+            renderCalendar();
+        }
+
+        function renderProgressTab() {
+            const allReviews = getAllReviewsFlat();
+            const total = allReviews.length;
+            const completed = allReviews.filter(r => r.completed).length;
+            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById('overall-percent').textContent = percent;
+            document.getElementById('overall-subtitle').textContent = `${completed} de ${total} revisões finalizadas`;
+            document.getElementById('overall-progress-bar').style.width = `${percent}%`;
+
+            REVIEW_INTERVALS.forEach(interval => {
+                const cycleRevs = allReviews.filter(r => r.interval === interval);
+                const cycleDone = cycleRevs.filter(r => r.completed).length;
+                const pct = cycleRevs.length > 0 ? Math.round((cycleDone / cycleRevs.length) * 100) : 0;
+                document.getElementById(`cycle-stat-${interval}`).textContent = `${pct}%`;
+            });
+
+            const byDisc = {};
+            state.topics.forEach(t => {
+                if (!byDisc[t.discipline]) {
+                    byDisc[t.discipline] = {
+                        name: t.discipline,
+                        topicsCount: 0,
+                        flashcardsCount: 0,
+                        totalReviews: 0,
+                        completedReviews: 0
+                    };
+                }
+                byDisc[t.discipline].topicsCount += 1;
+                byDisc[t.discipline].flashcardsCount += t.flashcards.length;
+                byDisc[t.discipline].totalReviews += t.reviews.length;
+                byDisc[t.discipline].completedReviews += t.reviews.filter(r => r.completed).length;
+            });
+
+            const disciplines = Object.values(byDisc).sort((a, b) => {
+                const pctA = a.totalReviews ? a.completedReviews / a.totalReviews : 0;
+                const pctB = b.totalReviews ? b.completedReviews / b.totalReviews : 0;
+                return pctB - pctA;
+            });
+
+            const listEl = document.getElementById('discipline-progress-list');
+            if (disciplines.length === 0) {
+                listEl.innerHTML = `
+                    <div class="col-span-full bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center">
+                        <p class="text-sm text-slate-500">Cadastre temas para acompanhar o progresso por disciplina.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = disciplines.map(d => {
+                const pct = d.totalReviews > 0 ? Math.round((d.completedReviews / d.totalReviews) * 100) : 0;
+                const barColor = pct === 100 ? 'bg-emerald-500' : pct >= 50 ? 'bg-brand-500' : 'bg-amber-500';
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h4 class="font-bold text-base text-slate-900 dark:text-white">${escapeHTML(d.name)}</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    ${d.topicsCount} ${d.topicsCount === 1 ? 'tema' : 'temas'} • ${d.flashcardsCount} flashcards
+                                </p>
+                            </div>
+                            <span class="text-lg font-extrabold text-brand-600 dark:text-brand-400">${pct}%</span>
+                        </div>
+
+                        <div class="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                            <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                            <span>${d.completedReviews} concluídas</span>
+                            <span>${d.totalReviews - d.completedReviews} pendentes</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 7. AÇÕES DE TEMAS E REVISÕES
+        // ==========================================
+        function openTopicModal() {
+            document.getElementById('topic-form').reset();
+            document.getElementById('input-date').value = getTodayISO();
+            updateSchedulePreview();
+
+            const modal = document.getElementById('modal-topic');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('input-discipline').focus(), 100);
+        }
+
+        function closeTopicModal() {
+            const modal = document.getElementById('modal-topic');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updateSchedulePreview() {
+            const dateVal = document.getElementById('input-date').value || getTodayISO();
+            const container = document.getElementById('schedule-preview');
+            container.innerHTML = REVIEW_INTERVALS.map(days => {
+                const target = addDaysISO(dateVal, days);
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-lg py-1.5 px-1 border border-brand-100 dark:border-brand-800/40">
+                        <span class="block text-[10px] font-bold text-brand-600 dark:text-brand-400">+${days}d</span>
+                        <span class="block text-xs font-semibold text-slate-700 dark:text-slate-200">${formatDateShortBR(target)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveTopic(event) {
+            event.preventDefault();
+            const discipline = document.getElementById('input-discipline').value.trim();
+            const subject = document.getElementById('input-subject').value.trim();
+            const studyDate = document.getElementById('input-date').value;
+
+            if (!discipline || !subject || !studyDate) return;
+
+            const newTopic = {
+                id: generateId(),
+                discipline,
+                subject,
+                studyDate,
+                reviews: REVIEW_INTERVALS.map(interval => ({
+                    id: generateId(),
+                    interval,
+                    dueDate: addDaysISO(studyDate, interval),
+                    completed: false,
+                    completedAt: null
+                })),
+                flashcards: []
+            };
+
+            state.topics.unshift(newTopic);
+            saveState();
+            closeTopicModal();
+            renderAll();
+            showToast(`Tema cadastrado! 4 revisões agendadas.`, 'success');
+        }
+
+        function toggleReviewCompletion(topicId, reviewId) {
+            const topic = state.topics.find(t => t.id === topicId);
+            if (!topic) return;
+            const review = topic.reviews.find(r => r.id === reviewId);
+            if (!review) return;
+
+            review.completed = !review.completed;
+            review.completedAt = review.completed ? getTodayISO() : null;
+
+            saveState();
+            renderAll();
+
+            if (review.completed) {
+                showToast(`Revisão de ${review.interval} dias concluída!`, 'success');
+            } else {
+                showToast(`Revisão marcada como pendente.`, 'info');
+            }
+        }
+
+        function confirmDeleteTopic(topicId) {
+            const topic = state.topics.find(t => t.id === topicId);
+            if (!topic) return;
+
+            openConfirmModal(
+                'Excluir Tema',
+                `Deseja excluir "${topic.subject}" e todos os seus flashcards e revisões? Essa ação não pode ser desfeita.`,
+                () => {
+                    state.topics = state.topics.filter(t => t.id !== topicId);
+                    saveState();
+                    renderAll();
+                    showToast('Tema excluído com sucesso.', 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // 8. SISTEMA DE FLASHCARDS POR TEMA
+        // ==========================================
+        function openFlashcardModal(topicId, mode = 'study') {
+            const topic = state.topics.find(t => t.id === topicId);
+            if (!topic) return;
+
+            activeFlashcardTopicId = topicId;
+            document.getElementById('fc-modal-discipline').textContent = topic.discipline;
+            document.getElementById('fc-modal-title').textContent = topic.subject;
+
+            activeCardsOrder = [...topic.flashcards];
+            activeCardIndex = 0;
+            isCardFlipped = false;
+
+            const modal = document.getElementById('modal-flashcards');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            switchFlashcardMode(mode);
+        }
+
+        function closeFlashcardModal() {
+            const modal = document.getElementById('modal-flashcards');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeFlashcardTopicId = null;
+        }
+
+        function switchFlashcardMode(mode) {
+            activeFlashcardMode = mode;
+            const topic = state.topics.find(t => t.id === activeFlashcardTopicId);
+            if (!topic) return;
+
+            document.getElementById('fc-count-badge').textContent = topic.flashcards.length;
+
+            const tabStudy = document.getElementById('fc-tab-study');
+            const tabManage = document.getElementById('fc-tab-manage');
+            const viewStudy = document.getElementById('fc-view-study');
+            const viewManage = document.getElementById('fc-view-manage');
+
+            const activeClasses = ['border-brand-600', 'text-brand-600', 'dark:text-brand-400'];
+            const inactiveClasses = ['border-transparent', 'text-slate-500', 'hover:text-slate-700', 'dark:text-slate-400'];
+
+            if (mode === 'study') {
+                tabStudy.classList.add(...activeClasses);
+                tabStudy.classList.remove(...inactiveClasses);
+                tabManage.classList.add(...inactiveClasses);
+                tabManage.classList.remove(...activeClasses);
+
+                viewStudy.classList.remove('hidden');
+                viewManage.classList.add('hidden');
+
+                activeCardsOrder = [...topic.flashcards];
+                if (activeCardIndex >= activeCardsOrder.length) activeCardIndex = 0;
+                renderStudyCard();
+            } else {
+                tabManage.classList.add(...activeClasses);
+                tabManage.classList.remove(...inactiveClasses);
+                tabStudy.classList.add(...inactiveClasses);
+                tabStudy.classList.remove(...activeClasses);
+
+                viewManage.classList.remove('hidden');
+                viewStudy.classList.add('hidden');
+                renderManageCardsList();
+            }
+        }
+
+        function renderStudyCard() {
+            const emptyEl = document.getElementById('fc-empty-study');
+            const areaEl = document.getElementById('fc-study-area');
+
+            if (activeCardsOrder.length === 0) {
+                emptyEl.classList.remove('hidden');
+                areaEl.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            areaEl.classList.remove('hidden');
+
+            const card = activeCardsOrder[activeCardIndex];
+            document.getElementById('fc-progress-text').textContent = `Card ${activeCardIndex + 1} de ${activeCardsOrder.length}`;
+            document.getElementById('fc-front-text').textContent = card.front;
+            document.getElementById('fc-back-text').textContent = card.back;
+
+            isCardFlipped = false;
+            document.getElementById('fc-card-inner').classList.remove('rotate-y-180');
+        }
+
+        function flipCard() {
+            isCardFlipped = !isCardFlipped;
+            const inner = document.getElementById('fc-card-inner');
+            if (isCardFlipped) {
+                inner.classList.add('rotate-y-180');
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+        }
+
+        function nextCard() {
+            if (activeCardsOrder.length <= 1) return;
+            activeCardIndex = (activeCardIndex + 1) % activeCardsOrder.length;
+            renderStudyCard();
+        }
+
+        function prevCard() {
+            if (activeCardsOrder.length <= 1) return;
+            activeCardIndex = (activeCardIndex - 1 + activeCardsOrder.length) % activeCardsOrder.length;
+            renderStudyCard();
+        }
+
+        function shuffleCards() {
+            if (activeCardsOrder.length <= 1) return;
+            for (let i = activeCardsOrder.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [activeCardsOrder[i], activeCardsOrder[j]] = [activeCardsOrder[j], activeCardsOrder[i]];
+            }
+            activeCardIndex = 0;
+            renderStudyCard();
+            showToast('Flashcards embaralhados!', 'info');
+        }
+
+        function renderManageCardsList() {
+            const topic = state.topics.find(t => t.id === activeFlashcardTopicId);
+            if (!topic) return;
+
+            document.getElementById('fc-count-badge').textContent = topic.flashcards.length;
+            const listEl = document.getElementById('fc-manage-list');
+
+            if (topic.flashcards.length === 0) {
+                listEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-4">Nenhum flashcard adicionado ainda.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = topic.flashcards.map((card, idx) => `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3">
+                    <div class="space-y-1 min-w-0">
+                        <p class="text-xs font-bold text-brand-600 dark:text-brand-400">Card #${idx + 1}</p>
+                        <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${escapeHTML(card.front)}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">${escapeHTML(card.back)}</p>
+                    </div>
+                    <button onclick="deleteFlashcard('${card.id}')" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/20 shrink-0" title="Remover card">
+                        <i class="fa-regular fa-trash-can text-sm"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addFlashcard(event) {
+            event.preventDefault();
+            const topic = state.topics.find(t => t.id === activeFlashcardTopicId);
+            if (!topic) return;
+
+            const frontEl = document.getElementById('fc-input-front');
+            const backEl = document.getElementById('fc-input-back');
+            const front = frontEl.value.trim();
+            const back = backEl.value.trim();
+
+            if (!front || !back) return;
+
+            topic.flashcards.push({
+                id: generateId(),
+                front,
+                back
+            });
+
+            frontEl.value = '';
+            backEl.value = '';
+            saveState();
+            renderManageCardsList();
+            renderAll();
+            showToast('Flashcard adicionado!', 'success');
+        }
+
+        function deleteFlashcard(cardId) {
+            const topic = state.topics.find(t => t.id === activeFlashcardTopicId);
+            if (!topic) return;
+
+            topic.flashcards = topic.flashcards.filter(c => c.id !== cardId);
+            saveState();
+            renderManageCardsList();
+            renderAll();
+            showToast('Flashcard removido.', 'info');
+        }
+
+        // ==========================================
+        // 9. BACKUP, RESET E MODAIS AUXILIARES
+        // ==========================================
+        function exportData() {
+            const dataStr = JSON.stringify(state, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `enfrevisa_backup_${getTodayISO()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Backup baixado com sucesso!', 'success');
+        }
+
+        function confirmResetDemo() {
+            openConfirmModal(
+                'Resetar Dados',
+                'Deseja restaurar os dados iniciais de exemplo? Seus temas atuais serão substituídos.',
+                () => {
+                    state = createSampleData();
+                    saveState();
+                    renderAll();
+                    showToast('Dados de exemplo restaurados.', 'info');
+                }
+            );
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onConfirm;
+
+            const btn = document.getElementById('confirm-action-btn');
+            btn.onclick = () => {
+                if (pendingConfirmCallback) pendingConfirmCallback();
+                closeConfirmModal();
+            };
+
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2.5 animate-fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i> <span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 2800);
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeTopicModal();
+                closeFlashcardModal();
+                closeConfirmModal();
+            }
+        });
+
+        // ==========================================
+        // 10. INICIALIZAÇÃO DO APP
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadState();
+            switchTab('today');
+        });
+    </script>
+</body>
+</html>
